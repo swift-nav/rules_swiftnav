@@ -10,8 +10,9 @@
 
 """Upload data files to a content-addressed S3 bucket, or fetch them into the workspace.
 
-`upload` stores each file at `s3://<bucket>/<prefix>/<sha256>`, skipping objects
-that already exist, and records `path -> sha256` in the lockfile. `fetch` copies
+`upload` stores each file at `s3://<bucket>/sha256/<sha256>` and records
+`path -> sha256` in the lockfile. Keys are content hashes, so uploading an
+existing object again is harmless. `fetch` copies
 lockfile entries into the workspace for use outside Bazel. Both shell out to the
 `aws` CLI, so they use the caller's AWS credentials.
 
@@ -57,72 +58,39 @@ def normalize(path):
 
 
 class AwsCliStore:
-    """Objects at `s3://<bucket>/<prefix>/<sha256>`, accessed with the `aws` CLI."""
+    """Objects at `s3://<bucket>/sha256/<sha256>`, accessed with the `aws` CLI."""
 
-    def __init__(self, bucket, prefix, endpoint_url=None):
+    def __init__(self, bucket):
         self.bucket = bucket
-        self.prefix = prefix
-        self.endpoint_args = ["--endpoint-url", endpoint_url] if endpoint_url else []
 
-    def key(self, digest):
-        return f"{self.prefix}/{digest}" if self.prefix else digest
-
-    def _aws(self, *args, check=True):
-        return subprocess.run(
-            ["aws", *self.endpoint_args, *args],
-            check=check,
+    def _cp(self, src, dst):
+        subprocess.run(
+            ["aws", "s3", "cp", "--only-show-errors", src, dst],
+            check=True,
             capture_output=True,
             text=True,
         )
 
-    def exists(self, digest):
-        result = self._aws(
-            "s3api",
-            "head-object",
-            "--bucket",
-            self.bucket,
-            "--key",
-            self.key(digest),
-            check=False,
-        )
-        if result.returncode == 0:
-            return True
-        if "Not Found" in result.stderr or "404" in result.stderr:
-            return False
-        raise RuntimeError(f"aws s3api head-object failed: {result.stderr.strip()}")
-
     def put(self, file, digest):
-        self._aws(
-            "s3",
-            "cp",
-            "--only-show-errors",
-            file,
-            f"s3://{self.bucket}/{self.key(digest)}",
-        )
+        self._cp(file, f"s3://{self.bucket}/sha256/{digest}")
 
     def get(self, digest, file):
-        self._aws(
-            "s3",
-            "cp",
-            "--only-show-errors",
-            f"s3://{self.bucket}/{self.key(digest)}",
-            file,
-        )
+        self._cp(f"s3://{self.bucket}/sha256/{digest}", file)
 
 
 def upload(store, workspace, lockfile, paths, log=print):
     """Uploads `paths` and records them in `lockfile`. Returns the updated lock."""
     lock = read_lock(lockfile)
+    uploaded = set()
     for path in sorted({normalize(p) for p in paths}):
         file = os.path.join(workspace, path)
         if not os.path.isfile(file):
             raise FileNotFoundError(f"{path}: no such file in the workspace")
         digest = sha256(file)
-        if store.exists(digest):
-            log(f"{path}: {digest} already in bucket")
-        else:
+        if digest not in uploaded:
             log(f"{path}: uploading {digest}")
             store.put(file, digest)
+            uploaded.add(digest)
         lock[path] = digest
     write_lock(lockfile, lock)
     return lock
@@ -163,8 +131,6 @@ def fetch(store, workspace, lockfile, patterns, log=print):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bucket", required=True)
-    parser.add_argument("--prefix", default="sha256")
-    parser.add_argument("--endpoint-url", help="Passed to the aws CLI.")
     parser.add_argument(
         "--lockfile", required=True, help="Workspace-relative lockfile path."
     )
@@ -181,7 +147,7 @@ def main(argv=None):
     # Resolve paths given relative to the directory `bazel run` was invoked from.
     cwd = os.environ.get("BUILD_WORKING_DIRECTORY", workspace)
     paths = [os.path.relpath(os.path.join(cwd, p), workspace) for p in args.paths]
-    store = AwsCliStore(args.bucket, args.prefix, args.endpoint_url)
+    store = AwsCliStore(args.bucket)
     lockfile = os.path.join(workspace, args.lockfile)
     try:
         if args.command == "upload":
