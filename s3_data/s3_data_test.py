@@ -24,9 +24,6 @@ class FakeStore:
         self.objects = {}
         self.puts = []
 
-    def exists(self, digest):
-        return digest in self.objects
-
     def put(self, file, digest):
         with open(file, "rb") as f:
             self.objects[digest] = f.read()
