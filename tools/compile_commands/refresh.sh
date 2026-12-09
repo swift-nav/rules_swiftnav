@@ -129,7 +129,7 @@ reclaim_stale_lock() {
 }
 
 release_lock() {
-    rm -f "${tmp_output}" "${tmp_output}.bak"
+    rm -f "${tmp_output}" "${tmp_output}.bak" "${tmp_output}.sorted"
     if holds_lock; then
         rm -f "${lock_file}"
     fi
@@ -216,6 +216,13 @@ fail() {
 }
 
 "${bcc}" "${bcc_args[@]}" || fail "generation failed"
+
+# bcc also lists sources built in the exec configuration, whose bazel-out tree
+# is usually never populated. clangd uses the first entry per file, so put the
+# target configuration first. sort_by is stable.
+jq -c 'sort_by(.output | contains("-exec/"))' "${tmp_output}" >"${tmp_output}.sorted" &&
+    mv -f "${tmp_output}.sorted" "${tmp_output}" ||
+    fail "sorting entries failed"
 
 execution_root="$("${bazel_command}" info execution_root 2>/dev/null)" || fail "bazel info failed"
 output_base="$("${bazel_command}" info output_base 2>/dev/null)" || fail "bazel info failed"
