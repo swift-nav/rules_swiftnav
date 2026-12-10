@@ -6,8 +6,8 @@ per-machine prerequisite is Bazelisk.
 
 ## Setup in a Downstream Repository
 
-Requirements: the workspace is inside a git repository and Bazel is invoked via
-Bazelisk.
+Requirements: the workspace is inside a git repository, Bazel is invoked via
+Bazelisk and `jq` is on `PATH` (`brew install jq`, `apt install jq`).
 
 1. Copy [`bazel_wrapper.sh`](bazel_wrapper.sh) to `tools/bazel` in the workspace
    root and commit it with the executable bit set
@@ -46,7 +46,8 @@ flowchart TD
     Stale -- no --> Done(["up to date"])
     Stale -- yes --> BCC["bcc"]
     BCC -->|"aquery"| Bazel
-    BCC --> Rewrite["rewrite paths, symlink external/"]
+    BCC --> Sort["jq: target config entries first"]
+    Sort --> Rewrite["rewrite paths, symlink external/"]
     Rewrite --> DB["compile_commands.json"]
     Clangd["clangd / IDE"] -->|"reads"| DB
 ```
@@ -58,6 +59,14 @@ last run. It hashes the names and contents of `BUILD`, `BUILD.bazel`, `*.bzl`,
 `.bazelrc.user`, plus the names (not contents) of C/C++ sources and headers.
 Concurrent runs are serialized through a lock in `.cache/`; background output
 goes to `.cache/compile_commands.log`.
+
+`bcc` lists a source file once per Bazel configuration it is built in. A source
+that is also reached as a tool dependency, e.g. through a genrule `tools`
+attribute, additionally appears for the exec configuration, whose `bazel-out`
+tree (`bazel-out/*-exec/`) is usually never populated. clangd uses the first
+entry of a file, so `refresh` sorts the entries with `jq`, putting entries whose
+`output` is in an `-exec/` tree last. The sort is stable and drops nothing:
+files that only exist in the exec configuration keep their entry.
 
 `bcc` emits paths relative to the execution root. `refresh` rewrites them to the
 workspace and symlinks `<workspace>/external` to `<output_base>/external`, so
