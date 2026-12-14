@@ -56,8 +56,9 @@ def _s3_data_impl(mctx):
             for path, sha256 in json.decode(mctx.read(tag.lockfile)).items():
                 _check_path(tag.lockfile, path)
 
-                # Paths with the same content share one repo, so the object is downloaded once.
-                repo = "s3_data_%s_%s" % (tag.bucket, sha256)
+                # Paths with the same content share one repo, so the object is downloaded
+                # once. The name is short, as some tools limit the length of runfiles paths.
+                repo = "s3_data_" + sha256
                 if repo not in repos:
                     repos[repo] = True
                     s3_file(
