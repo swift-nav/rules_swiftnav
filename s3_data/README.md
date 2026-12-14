@@ -7,8 +7,9 @@ lockfile maps workspace paths to sha256 digests. Each object is stored at
 verified, deduplicated by content and cached in the repository cache. The
 files themselves are not in git.
 
-The lockfile has the same format as the one from [lfs](../lfs/README.md), so a
-repo moving off Git LFS can keep its lockfile after copying the objects to S3.
+The lockfile maps each path to the sha256 of its content. This is also the Git
+LFS object id, so a repo moving off Git LFS can make the lockfile from its LFS
+pointers and copy the objects to S3.
 
 ```starlark
 # MODULE.bazel
