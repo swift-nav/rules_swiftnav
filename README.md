@@ -17,6 +17,8 @@ The contents of this repository are subject to change frequently.
 - [s3_data](s3_data/README.md) — fetches content-addressed S3 objects through
   Bazel from a checked-in lockfile, with tools to upload and fetch them.
 - [Releasing](docs/RELEASING.md) — how to cut a release.
+- [VS Code workspace generator](tools/vscode/README.md) — generates a
+  `.code-workspace` for a Bazel C++ repository.
 
 # LICENSE
 
