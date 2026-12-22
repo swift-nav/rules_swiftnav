@@ -429,39 +429,6 @@
         }
       }
     },
-    "//doxygen:extensions.bzl%doxygen_extension": {
-      "general": {
-        "bzlTransitiveDigest": "KAg0vr/b1m/vOAuO55SZkI9Om/Z2Os1TAwS4SN9do+Y=",
-        "usagesDigest": "ydVSJ2cEXQCovNyn36xURwWsx1wsKJ8ICuU5wSWlx+4=",
-        "recordedInputs": [
-          "REPO_MAPPING:,bazel_tools bazel_tools"
-        ],
-        "generatedRepoSpecs": {
-          "doxygen_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
-            "attributes": {
-              "urls": [
-                "https://github.com/doxygen/doxygen/releases/download/Release_1_17_0/doxygen-1.17.0.linux.bin.tar.gz"
-              ],
-              "sha256": "75419ef4f446fc1c24ef12514b574e66e898ee6f527c6ae2ad84f91a905823c2",
-              "strip_prefix": "doxygen-1.17.0",
-              "build_file": "@@//doxygen:doxygen_linux.BUILD"
-            }
-          },
-          "doxygen_macos_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
-            "attributes": {
-              "urls": [
-                "https://github.com/doxygen/doxygen/releases/download/Release_1_17_0/doxygen-1.17.0-mac-arm.zip"
-              ],
-              "sha256": "e05a7f647f894d2d82ef26a1d231cda079d2d1d85cf1e1c6fd8072430d80d614",
-              "strip_prefix": "doxygen-1.17.0",
-              "build_file": "@@//doxygen:doxygen_macos.BUILD"
-            }
-          }
-        }
-      }
-    },
     "//tools/compile_commands:extensions.bzl%bcc_extension": {
       "general": {
         "bzlTransitiveDigest": "roRZHa/LcpgwUBgPROKV5oIysE0Wq4mrIJdwJnQZoXM=",
