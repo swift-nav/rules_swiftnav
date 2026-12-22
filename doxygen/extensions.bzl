@@ -27,7 +27,7 @@ _DOXYGEN_ARCHIVES = {
     ),
 }
 
-def _doxygen_extension_impl(_ctx):
+def _doxygen_extension_impl(mctx):
     for repo_name, spec in _DOXYGEN_ARCHIVES.items():
         http_archive(
             name = repo_name,
@@ -36,5 +36,7 @@ def _doxygen_extension_impl(_ctx):
             strip_prefix = spec.strip_prefix,
             build_file = spec.build_file,
         )
+
+    return mctx.extension_metadata(reproducible = True)
 
 doxygen_extension = module_extension(implementation = _doxygen_extension_impl)
