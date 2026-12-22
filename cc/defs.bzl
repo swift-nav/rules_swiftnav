@@ -112,32 +112,6 @@ def _create_hdrs(**kwargs):
         visibility = kwargs.get("visibility", ["//visibility:private"]),
     )
 
-def _symbolizer_env(val):
-    return select({
-        # The + operator is not supported on dict and select types so we need to be
-        # clever here.
-        Label("@rules_swiftnav//cc:enable_symbolizer_x86_64_linux"): dict(val, **{
-            "ASAN_SYMBOLIZER_PATH": "$(location @x86_64-linux-llvm20//:symbolizer)",
-            "UBSAN_SYMBOLIZER_PATH": "$(location @x86_64-linux-llvm20//:symbolizer)",
-            "MSAN_SYMBOLIZER_PATH": "$(location @x86_64-linux-llvm20//:symbolizer)",
-            "TSAN_SYMBOLIZER_PATH": "$(location @x86_64-linux-llvm20//:symbolizer)",
-        }),
-        Label("@rules_swiftnav//cc:enable_symbolizer_x86_64_darwin"): dict(val, **{
-            "ASAN_SYMBOLIZER_PATH": "$(location @x86_64-darwin-llvm20//:symbolizer)",
-            "UBSAN_SYMBOLIZER_PATH": "$(location @x86_64-darwin-llvm20//:symbolizer)",
-            "MSAN_SYMBOLIZER_PATH": "$(location @x86_64-darwin-llvm20//:symbolizer)",
-            "TSAN_SYMBOLIZER_PATH": "$(location @x86_64-darwin-llvm20//:symbolizer)",
-        }),
-        "//conditions:default": {},
-    })
-
-def _symbolizer_data():
-    return select({
-        Label("@rules_swiftnav//cc:enable_symbolizer_x86_64_linux"): ["@x86_64-linux-llvm20//:symbolizer"],
-        Label("@rules_swiftnav//cc:enable_symbolizer_x86_64_darwin"): ["@x86_64-darwin-llvm20//:symbolizer"],
-        "//conditions:default": [],
-    })
-
 # Handle whether to enable -Wdeprecated-declarations in tests.
 def _tests_warn_deprecated_declarations():
     return select({
@@ -459,10 +433,6 @@ def swift_c_binary(**kwargs):
 
     kwargs["copts"] = copts + c_standard + kwargs.get("copts", [])
 
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
-
     kwargs["tags"] = [BINARY] + kwargs.get("tags", [])
 
     kwargs["linkstatic"] = _link_static(kwargs.get("linkstatic", True))
@@ -513,10 +483,6 @@ def swift_cc_binary(**kwargs):
 
     kwargs["copts"] = copts + cxxopts + kwargs.get("copts", [])
 
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
-
     kwargs["tags"] = [BINARY] + kwargs.get("tags", [])
 
     cc_binary(**kwargs)
@@ -557,10 +523,6 @@ def swift_c_tool(**kwargs):
     c_standard = _c_standard(extensions, standard)
 
     kwargs["copts"] = copts + c_standard + kwargs.get("copts", [])
-
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
 
     kwargs["tags"] = [NO_LINT] + kwargs.get("tags", [])
 
@@ -605,10 +567,6 @@ def swift_cc_tool(**kwargs):
     cxxopts = _common_cxx_opts(exceptions, rtti, standard)
 
     kwargs["copts"] = copts + cxxopts + kwargs.get("copts", [])
-
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
 
     kwargs["tags"] = [NO_LINT] + kwargs.get("tags", [])
 
@@ -718,8 +676,6 @@ def swift_c_test(name, type, **kwargs):
     standard = kwargs.pop("standard", 99)
 
     kwargs["copts"] = local_includes + kwargs.get("copts", []) + _tests_warn_deprecated_declarations() + _c_standard(extensions, standard)
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
     kwargs["linkstatic"] = kwargs.get("linkstatic", True)
     kwargs["name"] = name
     kwargs["tags"] = [TEST, type, NO_LINT] + kwargs.get("tags", [])
@@ -770,8 +726,6 @@ def swift_cc_test(name, type, **kwargs):
     local_includes = _construct_local_includes(kwargs.pop("local_includes", []))
 
     kwargs["copts"] = local_includes + kwargs.get("copts", []) + _tests_warn_deprecated_declarations() + _common_cxx_standard_opts(kwargs.pop("standard", []))
-    kwargs["data"] = kwargs.get("data", []) + _symbolizer_data()
-    kwargs["env"] = _symbolizer_env(kwargs.get("env", {}))
     kwargs["linkstatic"] = kwargs.get("linkstatic", True)
     kwargs["name"] = name
     kwargs["tags"] = [TEST, type, NO_LINT] + kwargs.get("tags", [])
