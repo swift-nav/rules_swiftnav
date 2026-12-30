@@ -292,7 +292,7 @@
     "//cc:extensions.bzl%swift_cc_toolchain_extension": {
       "general": {
         "bzlTransitiveDigest": "UQecAzdWEug5RV6MHA22lDvR2zhaTVY04k66pHTSUxE=",
-        "usagesDigest": "dlbcon7+aeT+zrruZFN/y+ZpF/XarMWFei/EPQRM4Z0=",
+        "usagesDigest": "tC2FKQGHosGrc1bL37rhHolm941e7oJHC1rTcgU/dqE=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_tools bazel_tools",
           "REPO_MAPPING:,rules_swiftnav "
@@ -419,7 +419,7 @@
     "//cc/toolchains/yocto_generic:yocto_generic_extension.bzl%yocto_generic_extension": {
       "general": {
         "bzlTransitiveDigest": "Q4v/HN5Wh/W0JsPpeExQzSqIslfepuWsd75kvW+25FI=",
-        "usagesDigest": "6VHHjU+VhG1He7HBwVHwNwWeGKhRxjOYWkTOQ7H7p/Y=",
+        "usagesDigest": "TADfXSJNklcEB3MqwQ2PVu1tzzBQ4Q9oB349M1OY1Ns=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
           "yocto_generic": {
