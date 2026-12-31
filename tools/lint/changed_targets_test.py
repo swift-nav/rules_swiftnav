@@ -123,15 +123,15 @@ class TestOwningTargets(unittest.TestCase):
             return []
 
         self.assertEqual(owning_targets(["a/orphan.cc"], run, CC), [])
-        self.assertEqual(queries, ["same_pkg_direct_rdeps(set(a/orphan.cc))"])
+        self.assertEqual(queries, ['same_pkg_direct_rdeps(set("a/orphan.cc"))'])
 
     def test_direct_owners_are_not_expanded(self):
         """A cc_library with sources lints its own files; its consumers are not linted."""
         answers = {
-            "same_pkg_direct_rdeps(set(common/src/area_id.cc))": ["//common:common"],
-            'set(//common:common) - kind("^cc_.* rule$", set(//common:common)) '
-            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set(//common:common)))': [],
-            'kind("^cc_(library|binary|test) rule$", set(//common:common))': [
+            'same_pkg_direct_rdeps(set("common/src/area_id.cc"))': ["//common:common"],
+            'set("//common:common") - kind("^cc_.* rule$", set("//common:common")) '
+            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set("//common:common")))': [],
+            'kind("^cc_(library|binary|test) rule$", set("//common:common"))': [
                 "//common:common"
             ],
         }
@@ -142,20 +142,20 @@ class TestOwningTargets(unittest.TestCase):
 
     def test_filegroup_and_header_only_owners_are_expanded(self):
         answers = {
-            "same_pkg_direct_rdeps(set(a/x.h b/y.cc))": [
+            'same_pkg_direct_rdeps(set("a/x.h" "b/y.cc"))': [
                 "//a:hdrs_only",
                 "//b:test.srcs",
             ],
-            'set(//a:hdrs_only //b:test.srcs) - kind("^cc_.* rule$", set(//a:hdrs_only //b:test.srcs)) '
-            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set(//a:hdrs_only //b:test.srcs)))': [
+            'set("//a:hdrs_only" "//b:test.srcs") - kind("^cc_.* rule$", set("//a:hdrs_only" "//b:test.srcs")) '
+            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set("//a:hdrs_only" "//b:test.srcs")))': [
                 "//a:hdrs_only",
                 "//b:test.srcs",
             ],
-            "same_pkg_direct_rdeps(set(//a:hdrs_only //b:test.srcs))": [
+            'same_pkg_direct_rdeps(set("//a:hdrs_only" "//b:test.srcs"))': [
                 "//a:bin",
                 "//b:test",
             ],
-            'kind("^cc_(library|binary|test) rule$", set(//a:bin //a:hdrs_only //b:test //b:test.srcs))': [
+            'kind("^cc_(library|binary|test) rule$", set("//a:bin" "//a:hdrs_only" "//b:test" "//b:test.srcs"))': [
                 "//b:test",
                 "//a:hdrs_only",
                 "//a:bin",
@@ -166,14 +166,32 @@ class TestOwningTargets(unittest.TestCase):
             ["//a:bin", "//a:hdrs_only", "//b:test"],
         )
 
+    def test_plus_in_path_is_quoted(self):
+        """An unquoted + is the query union operator, so foo++ was a syntax error."""
+        answers = {
+            'same_pkg_direct_rdeps(set("foo++/x.h"))': ["//foo++:srcs"],
+            'set("//foo++:srcs") - kind("^cc_.* rule$", set("//foo++:srcs")) '
+            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set("//foo++:srcs")))': [
+                "//foo++:srcs"
+            ],
+            'same_pkg_direct_rdeps(set("//foo++:srcs"))': ["//foo++:foo++"],
+            'kind("^cc_(library|binary|test) rule$", set("//foo++:foo++" "//foo++:srcs"))': [
+                "//foo++:foo++"
+            ],
+        }
+        self.assertEqual(
+            owning_targets(["foo++/x.h"], lambda q: answers[q], CC),
+            ["//foo++:foo++"],
+        )
+
 
 class TestOwningTargetsRust(unittest.TestCase):
     def test_rust_kinds_are_queried(self):
         """Filtering on cc_ kinds selected nothing for a Rust-only change."""
         answers = {
-            "same_pkg_direct_rdeps(set(a/lib.rs))": ["//a:lib"],
-            'set(//a:lib) - kind("^rust_.* rule$", set(//a:lib))': [],
-            'kind("^rust_(library|binary|shared_library|test) rule$", set(//a:lib))': [
+            'same_pkg_direct_rdeps(set("a/lib.rs"))': ["//a:lib"],
+            'set("//a:lib") - kind("^rust_.* rule$", set("//a:lib"))': [],
+            'kind("^rust_(library|binary|shared_library|test) rule$", set("//a:lib"))': [
                 "//a:lib"
             ],
         }
@@ -183,10 +201,10 @@ class TestOwningTargetsRust(unittest.TestCase):
 
     def test_filegroup_owner_is_expanded(self):
         answers = {
-            "same_pkg_direct_rdeps(set(a/lib.rs))": ["//a:srcs"],
-            'set(//a:srcs) - kind("^rust_.* rule$", set(//a:srcs))': ["//a:srcs"],
-            "same_pkg_direct_rdeps(set(//a:srcs))": ["//a:lib"],
-            'kind("^rust_(library|binary|shared_library|test) rule$", set(//a:lib //a:srcs))': [
+            'same_pkg_direct_rdeps(set("a/lib.rs"))': ["//a:srcs"],
+            'set("//a:srcs") - kind("^rust_.* rule$", set("//a:srcs"))': ["//a:srcs"],
+            'same_pkg_direct_rdeps(set("//a:srcs"))': ["//a:lib"],
+            'kind("^rust_(library|binary|shared_library|test) rule$", set("//a:lib" "//a:srcs"))': [
                 "//a:lib"
             ],
         }
@@ -276,10 +294,10 @@ class TestMain(unittest.TestCase):
 
     def test_targets_are_printed_to_stdout(self):
         answers = {
-            "same_pkg_direct_rdeps(set(a/x.cc))": ["//a:a"],
-            'set(//a:a) - kind("^cc_.* rule$", set(//a:a)) '
-            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set(//a:a)))': [],
-            'kind("^cc_(library|binary|test) rule$", set(//a:a))': ["//a:a"],
+            'same_pkg_direct_rdeps(set("a/x.cc"))': ["//a:a"],
+            'set("//a:a") - kind("^cc_.* rule$", set("//a:a")) '
+            '+ attr("srcs", "^\\[\\]$", kind("cc_library rule", set("//a:a")))': [],
+            'kind("^cc_(library|binary|test) rule$", set("//a:a"))': ["//a:a"],
         }
         returncode, stdout = self.run_main(lambda expression: answers[expression])
         self.assertEqual(returncode, 0)
@@ -288,14 +306,14 @@ class TestMain(unittest.TestCase):
     def test_several_languages_merge_into_one_sorted_list(self):
         """Each language queries only its own files; unselected ones are skipped."""
         answers = {
-            "same_pkg_direct_rdeps(set(b/x.rs))": ["//b:lib"],
-            'set(//b:lib) - kind("^rust_.* rule$", set(//b:lib))': [],
-            'kind("^rust_(library|binary|shared_library|test) rule$", set(//b:lib))': [
+            'same_pkg_direct_rdeps(set("b/x.rs"))': ["//b:lib"],
+            'set("//b:lib") - kind("^rust_.* rule$", set("//b:lib"))': [],
+            'kind("^rust_(library|binary|shared_library|test) rule$", set("//b:lib"))': [
                 "//b:lib"
             ],
-            "same_pkg_direct_rdeps(set(a/x.py))": ["//a:tool"],
-            'set(//a:tool) - kind("^py_.* rule$", set(//a:tool))': [],
-            'kind("^py_(library|binary|test) rule$", set(//a:tool))': ["//a:tool"],
+            'same_pkg_direct_rdeps(set("a/x.py"))': ["//a:tool"],
+            'set("//a:tool") - kind("^py_.* rule$", set("//a:tool"))': [],
+            'kind("^py_(library|binary|test) rule$", set("//a:tool"))': ["//a:tool"],
         }
         returncode, stdout = self.run_main(
             lambda expression: answers[expression],
