@@ -27,7 +27,7 @@ class LanguageConfig(NamedTuple):
     # filegroup, only passes the sources on and needs a second rdeps round.
     own_kinds: str
     # Query term selecting owners that pass their sources on despite being
-    # own_kinds; {owners} stands for the owner labels.
+    # own_kinds; {owners} stands for the set of owners.
     passthrough_extra: str = ""
 
 
@@ -38,7 +38,7 @@ CC = LanguageConfig(
     own_kinds="^cc_.* rule$",
     # A header-only cc_library compiles nothing, so its headers only get
     # findings from a same-package consumer compiling against them.
-    passthrough_extra='attr("srcs", "^\\[\\]$", kind("cc_library rule", set({owners})))',
+    passthrough_extra='attr("srcs", "^\\[\\]$", kind("cc_library rule", {owners}))',
 )
 
 RUST = LanguageConfig(
@@ -208,6 +208,11 @@ def bazel_query(workspace: Path) -> RunQuery:
     return run
 
 
+def query_set(labels: Sequence[str]) -> str:
+    """Query set of the labels, quoted because an unquoted + is an operator."""
+    return "set({})".format(" ".join(f'"{label}"' for label in labels))
+
+
 def owning_targets(
     files: Sequence[str], run_query: RunQuery, language: LanguageConfig
 ) -> list[str]:
@@ -219,22 +224,22 @@ def owning_targets(
     """
     if not files:
         return []
-    direct = run_query(f"same_pkg_direct_rdeps(set({' '.join(files)}))")
+    direct = run_query(f"same_pkg_direct_rdeps({query_set(files)})")
     if not direct:
         return []
-    owners = " ".join(direct)
-    expression = f'set({owners}) - kind("{language.own_kinds}", set({owners}))'
+    owners = query_set(direct)
+    expression = f'{owners} - kind("{language.own_kinds}", {owners})'
     if language.passthrough_extra:
         expression += " + " + language.passthrough_extra.format(owners=owners)
     passthrough = run_query(expression)
     indirect = (
-        run_query(f"same_pkg_direct_rdeps(set({' '.join(passthrough)}))")
+        run_query(f"same_pkg_direct_rdeps({query_set(passthrough)})")
         if passthrough
         else []
     )
     candidates = sorted(set(direct) | set(indirect))
     return sorted(
-        run_query(f'kind("{language.linted_kinds}", set({" ".join(candidates)}))')
+        run_query(f'kind("{language.linted_kinds}", {query_set(candidates)})')
     )
 
 
